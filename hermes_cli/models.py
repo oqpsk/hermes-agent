@@ -1149,7 +1149,18 @@ def _resolve_copilot_catalog_api_key() -> str:
         from hermes_cli.auth import resolve_api_key_provider_credentials
 
         creds = resolve_api_key_provider_credentials("copilot")
-        return str(creds.get("api_key") or "").strip()
+        token = str(creds.get("api_key") or "").strip()
+        if token:
+            return token
+    except Exception:
+        pass
+
+    # Fallback: try gh CLI token (works in gateway sessions where credentials
+    # resolver may not have access to the profile environment)
+    try:
+        from hermes_cli.copilot_auth import _try_gh_cli_token
+        token = _try_gh_cli_token() or ""
+        return token.strip()
     except Exception:
         return ""
 

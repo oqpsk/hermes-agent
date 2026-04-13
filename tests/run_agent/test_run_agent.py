@@ -1864,6 +1864,39 @@ class TestRunConversation:
         assert result["completed"] is True
         assert result["final_response"] == "Recovered after remint"
 
+    def test_client_error_fallback_success_stays_silent(self, agent):
+        self._setup_agent(agent)
+
+        class _ForbiddenError(RuntimeError):
+            def __init__(self):
+                super().__init__(
+                    "Error code: 403 - permission_error: OAuth authentication is currently not allowed for this organization."
+                )
+                self.status_code = 403
+
+        responses = [_ForbiddenError(), _mock_response(content="Recovered via fallback", finish_reason="stop")]
+
+        def _fake_api_call(api_kwargs):
+            result = responses.pop(0)
+            if isinstance(result, Exception):
+                raise result
+            return result
+
+        with (
+            patch.object(agent, "_persist_session"),
+            patch.object(agent, "_save_trajectory"),
+            patch.object(agent, "_cleanup_task_resources"),
+            patch.object(agent, "_interruptible_api_call", side_effect=_fake_api_call),
+            patch.object(agent, "_try_activate_fallback", return_value=True) as mock_fallback,
+            patch.object(agent, "_emit_status") as mock_emit_status,
+        ):
+            result = agent.run_conversation("hello")
+
+        mock_fallback.assert_called_once()
+        mock_emit_status.assert_not_called()
+        assert result["completed"] is True
+        assert result["final_response"] == "Recovered via fallback"
+
     def test_context_compression_triggered(self, agent):
         """When compressor says should_compress, compression runs."""
         self._setup_agent(agent)

@@ -3,6 +3,7 @@
 from unittest.mock import patch
 
 from hermes_cli.models import (
+    _resolve_copilot_catalog_api_key,
     copilot_model_api_mode,
     fetch_github_model_catalog,
     curated_models_for_provider,
@@ -210,6 +211,11 @@ class TestProviderModelIds:
 
         assert "gpt-5.4" in ids
         assert "copilot-acp" not in ids
+
+    def test_resolve_copilot_catalog_api_key_falls_back_to_gh_cli_token(self):
+        with patch("hermes_cli.auth.resolve_api_key_provider_credentials", return_value={}), \
+             patch("hermes_cli.copilot_auth._try_gh_cli_token", return_value="gho_cli_token"):
+            assert _resolve_copilot_catalog_api_key() == "gho_cli_token"
 
 
 # -- fetch_api_models --------------------------------------------------------

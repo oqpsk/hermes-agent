@@ -583,6 +583,11 @@ def load_gateway_config() -> GatewayConfig:
                     os.environ["DISCORD_AUTO_THREAD"] = str(discord_cfg["auto_thread"]).lower()
                 if "reactions" in discord_cfg and not os.getenv("DISCORD_REACTIONS"):
                     os.environ["DISCORD_REACTIONS"] = str(discord_cfg["reactions"]).lower()
+                if "reply_to_mode" in discord_cfg and not os.getenv("DISCORD_REPLY_TO_MODE"):
+                    reply_to_mode = discord_cfg["reply_to_mode"]
+                    if reply_to_mode is False:
+                        reply_to_mode = "off"
+                    os.environ["DISCORD_REPLY_TO_MODE"] = str(reply_to_mode).lower()
                 # ignored_channels: channels where bot never responds (even when mentioned)
                 ic = discord_cfg.get("ignored_channels")
                 if ic is not None and not os.getenv("DISCORD_IGNORED_CHANNELS"):
